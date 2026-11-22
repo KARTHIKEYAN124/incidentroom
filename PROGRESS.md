@@ -9,6 +9,9 @@
 
 - Codex implemented and ran the [HDFS benchmark](https://github.com/KARTHIKEYAN124/incidentroom/commit/76c80d6) for [#1](https://github.com/KARTHIKEYAN124/incidentroom/issues/1). Verified the publisher checksum and scored 40 held-out blocks. Baseline F1 was 0.667 and transition F1 was 0.727. Transition scoring increased false positives from six to 15. The original archive and generated manifest are kept local.
 
+- Published [v0.1](https://github.com/KARTHIKEYAN124/incidentroom/releases/tag/v0.1) with the held-out results and benchmark replay command.
+- Codex implemented the local CLI workspace for [#2](https://github.com/KARTHIKEYAN124/incidentroom/issues/2), including separate triage, retrieval and review steps, immutable source bytes in SQLite, review history and report export. Six repeatable CLI journeys passed alongside the three baseline checks. This includes oversized import recovery, duplicate suppression, time filtering and a rejected hypothesis that finds a previously uncited recovery line.
+
 ## Weekly entry guide
 
 Append a dated entry each active week. Include actual contributors, completed technical work, experiments and results, design changes, obstacles and fixes, with commit, issue or PR links. Record unmeasured results as pending.
