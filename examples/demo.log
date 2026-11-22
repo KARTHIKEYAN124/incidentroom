@@ -1,0 +1,4 @@
+081109 203615 12 INFO demo.DataNode: started blk_1
+081109 203616 12 WARN demo.DataNode: delayed write for blk_1
+081109 203617 12 ERROR demo.DataNode: write failed for blk_1
+081109 203618 12 INFO demo.DataNode: finished blk_2
