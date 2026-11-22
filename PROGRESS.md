@@ -7,6 +7,8 @@
 - Chose a CPU-only workflow and planned local extraction of HDFS sequences. Team assignments are provisional. Benchmark measurements, release evidence and external reviewer feedback are pending.
 - Codex added the [severity baseline](https://github.com/KARTHIKEYAN124/incidentroom/commit/ed9d08a) for issue #1. The synthetic run flagged `blk_1` at lines 2 and 3 and left `blk_2` unflagged. Three automated tests passed, covering demo output, duplicate references, malformed headers and severity words inside message text. Reproducible dataset extraction and labeled scoring remain open.
 
+- Codex implemented and ran the [HDFS benchmark](https://github.com/KARTHIKEYAN124/incidentroom/commit/76c80d6) for [#1](https://github.com/KARTHIKEYAN124/incidentroom/issues/1). Verified the publisher checksum and scored 40 held-out blocks. Baseline F1 was 0.667 and transition F1 was 0.727. Transition scoring increased false positives from six to 15. The original archive and generated manifest are kept local.
+
 ## Weekly entry guide
 
 Append a dated entry each active week. Include actual contributors, completed technical work, experiments and results, design changes, obstacles and fixes, with commit, issue or PR links. Record unmeasured results as pending.
