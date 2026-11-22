@@ -1,5 +1,6 @@
 """Compare one-pass reports with the local investigation modules."""
 
+import argparse
 import csv
 import json
 from pathlib import Path
@@ -55,18 +56,31 @@ def score(report, expected):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--review-pack", action="store_true",
+                        help="Show fixtures and reports without the authored evidence keys")
+    args = parser.parse_args()
     rows = []
     with SCENARIOS.open(encoding="utf-8", newline="") as evidence:
         for row in csv.DictReader(evidence):
-            events, _ = parse(fixture(row))
+            raw = fixture(row)
+            events, _ = parse(raw)
             expected = {int(line) for line in row["expected"].split()}
             case = {"id": row["id"]}
-            for method in (single_pass, specialized):
+            if args.review_pack:
+                case["source_lines"] = dict(enumerate(raw.decode().splitlines(), 1))
+            for label, method in (("A", single_pass), ("B", specialized)):
                 started = perf_counter()
                 report = method(events)
                 elapsed = 1000 * (perf_counter() - started)
-                case[method.__name__] = {**score(report, expected), "triage_ms": elapsed}
+                if args.review_pack:
+                    case[label] = report
+                else:
+                    case[method.__name__] = {**score(report, expected), "triage_ms": elapsed}
             rows.append(case)
+    if args.review_pack:
+        print(json.dumps({"cases": rows}, indent=2))
+        return
     totals = {}
     for name in ("single_pass", "specialized"):
         scores = [row[name] for row in rows]

@@ -2,7 +2,13 @@
 
 ## Evidence review
 
-Assign the 15 cases in `examples/evidence-scenarios.csv` to a reviewer independent of the fixture author. Show each scenario's rendered events and reports with the expected-column answers hidden. Have the reviewer mark relevant source lines, unsupported causal claims, reasons for accepting or rejecting the report, and elapsed time. Compare those judgments to the authored evidence key after collecting them. Record disagreements per case and finalize the rubric before re-scoring. Report report-decision accuracy as expected decisions matched divided by decisions reviewed, and include the denominator and unresolved disagreements.
+Assign the 15 cases to a reviewer independent of the fixture author. Generate a packet with exact line numbers and neutral report labels. Save it locally and share it with the reviewer.
+
+```sh
+python -m incidentroom.report_evaluation --review-pack
+```
+
+Have the reviewer mark relevant source lines, unsupported causal claims, reasons for accepting or rejecting each report, and elapsed time. Compare the judgments to the authored evidence key in `examples/evidence-scenarios.csv` after collecting them. Record disagreements per case and finalize the rubric before re-scoring. Report decision accuracy as expected decisions matched divided by decisions reviewed, including the denominator and unresolved disagreements.
 
 | Scenario | Reviewer | Relevant lines | Unsupported proposals | Decision and reason | Seconds |
 | --- | --- | --- | --- | --- | --- |
