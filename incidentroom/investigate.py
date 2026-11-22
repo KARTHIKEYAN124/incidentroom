@@ -49,7 +49,7 @@ def triage(events):
 
 
 def retrieve(events, anchor, criterion, prior_ids=()):
-    """Return at most 25 same-service events within five minutes of the anchor."""
+    """Return at most 25 matching events within five minutes of the anchor."""
     instant = parse_time(anchor["timestamp"])
 
     def distance(event):
@@ -57,9 +57,10 @@ def retrieve(events, anchor, criterion, prior_ids=()):
 
     candidates = [
         event for event in events
-        if event["service"] == anchor["service"] and distance(event) <= 300
-        and event["id"] not in prior_ids
-        and bool(RECOVERY.search(event["message"])) == (criterion == "recovery")
+        if distance(event) <= 300 and event["id"] not in prior_ids
+        and (event["service"] != anchor["service"] if criterion == "neighbor"
+             else event["service"] == anchor["service"]
+             and bool(RECOVERY.search(event["message"])) == (criterion == "recovery"))
     ]
     result = {}
     for event in sorted(candidates, key=lambda event: (distance(event), event["id"])):
@@ -82,4 +83,5 @@ def review(anchor, evidence, criterion):
              "support": [], "limits": "No upstream cause is established by this search."},
         ],
         "simulated_next_checks": ["Compare nearby dependency events", "Check whether the symptom recurred"],
+        "search_limit": "No additional matching events were found." if not evidence else None,
     }

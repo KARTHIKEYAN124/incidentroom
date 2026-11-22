@@ -51,6 +51,9 @@ class WorkspaceJourneys(unittest.TestCase):
         report = self.cli("export", case)
         self.assertEqual(report["revisions"][0]["decision"]["action"], "reject")
         self.assertEqual(report["evidence"]["line:7"]["message"], "write recovered")
+        followup = self.cli("review", case, "revise", "Look at neighboring services")
+        self.assertEqual(followup["criterion"], "neighbor")
+        self.assertEqual(followup["evidence_ids"], [2, 4])
 
     def test_review_and_export(self):
         case = self.import_fixture()["id"]

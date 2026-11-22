@@ -84,7 +84,10 @@ def decide(state, action, note, evidence):
     state["status"] = {"accept": "reviewed", "reject": "open", "revise": "open",
                        "false-alert": "false-alert"}[action]
     if action in ("reject", "revise"):
-        return investigate(state, revision["anchor"], "recovery", revision["evidence_ids"])
+        prior = {line for item in state["revisions"] if item["anchor"] == revision["anchor"]
+                 for line in item["evidence_ids"]}
+        criterion = "neighbor" if revision["criterion"] == "recovery" else "recovery"
+        return investigate(state, revision["anchor"], criterion, prior)
     return revision
 
 

@@ -35,6 +35,10 @@ The report should include source lines 2 and 7, the objection and both revisions
 
 On 40 held-out HDFS blocks the severity baseline achieved 0.667 F1. The experimental transition scorer achieved 0.727 F1 with more false positives. See the [evaluation report](docs/evaluation.md) for counts and replay instructions. The operational workspace runs separate deterministic rules and needs no network or API credentials. External API spend is USD 0.
 
-The CLI uses a single local user and its own workspace input format. Its hypotheses are templates, and it cannot verify causality. Evidence review and usability validation are tracked in the backlog.
+The CLI uses a single local user and its own workspace input format. Its hypotheses are templates, and it cannot verify causality. The comparison on 15 synthetic cases is preliminary. Independent evidence review and usability validation follow the [review protocol](docs/review.md).
+
+## Roadmap
+
+Complete the independent review and final evaluation for v1.0. Future work includes a chronological benchmark, a direct HDFS workspace importer, better handling of irrelevant same-service messages, and authentication and case permissions for shared use.
 
 Keep source datasets and private case exports in ignored local directories. See the proposal for dataset terms, cost assumptions and limits.

@@ -12,6 +12,9 @@
 - Published [v0.1](https://github.com/KARTHIKEYAN124/incidentroom/releases/tag/v0.1) with the held-out results and benchmark replay command.
 - Codex implemented the local CLI workspace for [#2](https://github.com/KARTHIKEYAN124/incidentroom/issues/2), including separate triage, retrieval and review steps, immutable source bytes in SQLite, review history and report export. Six repeatable CLI journeys passed alongside the three baseline checks. This includes oversized import recovery, duplicate suppression, time filtering and a rejected hypothesis that finds a previously uncited recovery line.
 
+- Published [v0.2](https://github.com/KARTHIKEYAN124/incidentroom/releases/tag/v0.2) from [the integrated workspace commit](https://github.com/KARTHIKEYAN124/incidentroom/commit/6fa8436).
+- Codex prepared 15 evidence scenarios and ran a paired local comparison for [#3](https://github.com/KARTHIKEYAN124/incidentroom/issues/3). Specialized evidence precision was 96.9% versus 81.6% for one pass. It produced 30 unresolved unsupported proposals versus 15. Repeated review now searches neighboring services after the recovery search, and all nine tests passed. Independent reviewers, operator timings, usability findings and the three-person demonstration remain pending.
+
 ## Weekly entry guide
 
 Append a dated entry each active week. Include actual contributors, completed technical work, experiments and results, design changes, obstacles and fixes, with commit, issue or PR links. Record unmeasured results as pending.
