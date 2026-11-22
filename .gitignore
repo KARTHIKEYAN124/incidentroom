@@ -1,0 +1,10 @@
+.txt
+.t
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+/data/
+/exports/
+*.sqlite3
