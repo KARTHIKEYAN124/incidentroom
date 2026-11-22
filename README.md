@@ -13,7 +13,7 @@ python -m incidentroom.baseline examples/demo.log
 python -m unittest discover -s tests -v
 ```
 
-The demo should flag `blk_1` at lines 2 and 3 and leave `blk_2` unflagged. The parser uses HDFS-style severity fields and block IDs. It preserves each source line as a separate reference. It currently leaves timestamps in their original text and ignores lines without a recognized header or block ID.
+The demo should flag `blk_1` at lines 2 and 3 and leave `blk_2` unflagged. The parser uses HDFS-style severity fields and block IDs. It reports original line numbers for alerts, leaves the source file intact, and skips lines without a recognized header or block ID. Timestamp normalization and import diagnostics are pending.
 
 ## Evaluation and releases
 

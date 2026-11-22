@@ -5,6 +5,7 @@
 - Codex, acting on Karthikeyan's request, created the private repository and pushed the [initial proposal](https://github.com/KARTHIKEYAN124/incidentroom/commit/67d70f4). No individual team implementation contributions have been recorded yet.
 - Opened the [baseline](https://github.com/KARTHIKEYAN124/incidentroom/issues/1), [integration](https://github.com/KARTHIKEYAN124/incidentroom/issues/2), [evaluation](https://github.com/KARTHIKEYAN124/incidentroom/issues/3) and [shared workspace](https://github.com/KARTHIKEYAN124/incidentroom/issues/4) issues with acceptance criteria.
 - Chose a CPU-only workflow and planned local extraction of HDFS sequences. Team assignments are provisional. Benchmark measurements, release evidence and external reviewer feedback are pending.
+- Codex added the [severity baseline](https://github.com/KARTHIKEYAN124/incidentroom/commit/ed9d08a) for issue #1. The synthetic run flagged `blk_1` at lines 2 and 3 and left `blk_2` unflagged. Three automated tests passed, covering demo output, duplicate references, malformed headers and severity words inside message text. Reproducible dataset extraction and labeled scoring remain open.
 
 ## Weekly entry guide
 
