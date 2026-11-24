@@ -31,6 +31,10 @@ python -m incidentroom.workspace dashboard
 
 The report should include source lines 2 and 7, the objection and both revisions. The database persists locally between commands. Pass `--db PATH` before the subcommand to use a different database. An import can handle up to 10 MiB and 50,000 lines. See `--help` for commands and options.
 
+Use `--hypothesis transient` on a review to target a particular hypothesis. Use `--config workspace.example.json` before the subcommand to load the sample configuration. Import a bounded HDFS text file with `--hdfs-offset=+00:00` if UTC is your documented assumption. The investigation groups HDFS events by block ID where available. Original timestamp text and bytes remain available alongside normalized timestamps.
+
+Each case has a budget of 12 searches and each search returns up to 25 candidates. Reviews and exports stay available after that limit. The local OS account controls access to all cases in its database. Keep the database in a user-private directory. New POSIX databases request owner-only access and Windows inherits the directory permissions. Shared per-user case access remains on the roadmap.
+
 ## Evaluation and limits
 
 On 40 held-out HDFS blocks the severity baseline achieved 0.667 F1. The experimental transition scorer achieved 0.727 F1 with more false positives. See the [evaluation report](docs/evaluation.md) for counts and replay instructions. The operational workspace runs separate deterministic rules and needs no network or API credentials. External API spend is USD 0.
@@ -39,6 +43,6 @@ The CLI uses a single local user and its own workspace input format. Its hypothe
 
 ## Roadmap
 
-Complete the independent review and final evaluation for v1.0. Future work includes a chronological benchmark, a direct HDFS workspace importer, better handling of irrelevant same-service messages, and authentication and case permissions for shared use.
+Complete the independent review and final evaluation for v1.0. Future work includes a chronological benchmark, better handling of irrelevant same-service messages, and authentication and case permissions for shared use.
 
 Keep source datasets and private case exports in ignored local directories. See the proposal for dataset terms, cost assumptions and limits.

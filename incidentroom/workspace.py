@@ -3,18 +3,22 @@
 import argparse
 import hashlib
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 import sqlite3
 import uuid
 
-from incidentroom.investigate import parse, parse_time, retrieve, review, triage
+from incidentroom.investigate import parse, parse_offset, parse_time, retrieve, review, triage
 
 
 MAX_BYTES = 10 * 1024 * 1024
+MAX_SEARCHES = 12
 
 
 def open_workspace(path):
+    descriptor = os.open(path, os.O_CREAT | os.O_WRONLY, 0o600)
+    os.close(descriptor)
     connection = sqlite3.connect(path)
     connection.execute("""CREATE TABLE IF NOT EXISTS cases (
         id TEXT PRIMARY KEY, source BLOB NOT NULL, state TEXT NOT NULL)""")
@@ -28,7 +32,7 @@ def audit(state, action, **details):
     state["history"].append({"at": datetime.now(timezone.utc).isoformat(), "action": action, **details})
 
 
-def import_case(connection, path, lower=None, upper=None):
+def import_case(connection, path, lower=None, upper=None, hdfs_offset=None):
     start = parse_time(lower) if lower else None
     end = parse_time(upper) if upper else None
     if start is not None and end is not None and start > end:
@@ -37,7 +41,8 @@ def import_case(connection, path, lower=None, upper=None):
         raw = source.read(MAX_BYTES + 1)
     if len(raw) > MAX_BYTES:
         raise ValueError("Import exceeds 10 MiB")
-    events, invalid = parse(raw, start, end)
+    offset = parse_offset(hdfs_offset) if hdfs_offset is not None else None
+    events, invalid = parse(raw, start, end, offset)
     if not events:
         raise ValueError("No valid events in the requested window. Check format and time bounds.")
     case_id = uuid.uuid4().hex
@@ -45,6 +50,7 @@ def import_case(connection, path, lower=None, upper=None):
         "id": case_id, "status": "open", "source_sha256": hashlib.sha256(raw).hexdigest(),
         "invalid_lines": invalid, "start": lower, "end": upper, "history": [],
         "events": events, "timeline": [event["id"] for event in triage(events)], "revisions": [],
+        "hdfs_offset": hdfs_offset, "search_budget": MAX_SEARCHES,
     }
     audit(state, "imported")
     with connection:
@@ -60,6 +66,8 @@ def load(connection, case_id):
 
 
 def investigate(state, line_id, criterion="service", prior=()):
+    if len(state["revisions"]) >= state.get("search_budget", MAX_SEARCHES):
+        raise ValueError("Case search budget exhausted. You can still review or export the case.")
     anchor = next((event for event in state["events"] if event["id"] == line_id), None)
     if anchor is None or line_id not in state["timeline"]:
         raise ValueError("Select a line ID from the anomaly timeline")
@@ -71,7 +79,7 @@ def investigate(state, line_id, criterion="service", prior=()):
     return revision
 
 
-def decide(state, action, note, evidence):
+def decide(state, action, note, evidence, hypothesis=None):
     if not state["revisions"]:
         raise ValueError("Investigate a timeline event before reviewing it")
     revision = state["revisions"][-1]
@@ -79,11 +87,22 @@ def decide(state, action, note, evidence):
         raise ValueError("This revision already has a decision")
     if set(evidence) - {event["id"] for event in state["events"]}:
         raise ValueError("Decision evidence must reference case lines")
-    revision["decision"] = {"action": action, "note": note, "evidence_ids": evidence}
-    audit(state, action, note=note, evidence_ids=evidence)
+    if hypothesis is not None:
+        target = next((item for item in revision["hypotheses"]
+                       if item.get("id") == hypothesis), None)
+        if target is None:
+            raise ValueError("Hypothesis ID must come from the latest investigation")
+        if action == "false-alert":
+            raise ValueError("A false alert is a case-level decision")
+    revision["decision"] = {"action": action, "note": note, "evidence_ids": evidence,
+                            "hypothesis": hypothesis}
+    audit(state, action, note=note, evidence_ids=evidence, hypothesis=hypothesis)
     state["status"] = {"accept": "reviewed", "reject": "open", "revise": "open",
                        "false-alert": "false-alert"}[action]
     if action in ("reject", "revise"):
+        if len(state["revisions"]) >= state.get("search_budget", MAX_SEARCHES):
+            audit(state, "search_budget_exhausted")
+            return {**revision, "search_limit": "Case search budget exhausted."}
         prior = {line for item in state["revisions"] if item["anchor"] == revision["anchor"]
                  for line in item["evidence_ids"]}
         criterion = "neighbor" if revision["criterion"] == "recovery" else "recovery"
@@ -114,7 +133,7 @@ def dashboard(connection):
 
 def run(connection, args):
     if args.command == "import":
-        return import_case(connection, args.path, args.start, args.end)
+        return import_case(connection, args.path, args.start, args.end, args.hdfs_offset)
     if args.command == "dashboard":
         return dashboard(connection)
     with connection:
@@ -128,7 +147,7 @@ def run(connection, args):
             state["status"] = "open"
             result = investigate(state, args.line)
         elif args.command == "review":
-            result = decide(state, args.action, args.note, args.evidence)
+            result = decide(state, args.action, args.note, args.evidence, args.hypothesis)
         else:
             audit(state, "note", note=args.note)
             result = state["history"][-1]
@@ -138,12 +157,14 @@ def run(connection, args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--db", type=Path, default=Path("incidentroom.sqlite3"))
+    parser.add_argument("--db", type=Path, help="Override the database location")
+    parser.add_argument("--config", type=Path, help="Optional JSON containing a workspace database path")
     commands = parser.add_subparsers(dest="command", required=True)
     importer = commands.add_parser("import", help="Import timestamped service logs")
     importer.add_argument("path", type=Path)
     importer.add_argument("--start")
     importer.add_argument("--end")
+    importer.add_argument("--hdfs-offset", help="Import HDFS text using this explicit UTC offset")
     commands.add_parser("dashboard", help="List case statuses and audit history")
     for name in ("show", "investigate", "review", "note", "export"):
         command = commands.add_parser(name)
@@ -154,11 +175,18 @@ def main():
             command.add_argument("action", choices=["accept", "reject", "revise", "false-alert"])
             command.add_argument("note")
             command.add_argument("--evidence", type=int, nargs="*", default=[])
+            command.add_argument("--hypothesis", help="ID of the hypothesis to review")
         if name == "note":
             command.add_argument("note")
     args = parser.parse_args()
     try:
-        connection = open_workspace(args.db)
+        database = args.db
+        if database is None and args.config is not None:
+            settings = json.loads(args.config.read_text(encoding="utf-8"))
+            if not isinstance(settings, dict) or not isinstance(settings.get("database"), str):
+                raise ValueError("Configuration needs a database path string")
+            database = args.config.parent / settings["database"]
+        connection = open_workspace(database or Path("incidentroom.sqlite3"))
         try:
             print(json.dumps(run(connection, args), indent=2))
         finally:

@@ -33,4 +33,15 @@ The 15 original synthetic scenarios have authored evidence keys. The runner emit
 
 Both retrieved every relevant line in this set. The specialized workflow still cited an instruction-like message because it matched the service and time window. The message stayed inert. The unsupported count includes every causal proposal in this set because the fixtures establish no causes. The specialized report exposes two explicitly unresolved alternatives per case, so it produces more unsupported proposals. Local timing excludes operator interaction, CLI startup and database access. Independent evidence judgments, analyst decision accuracy and timed analyst triage still need reviewer data.
 
-The automated suite passed six end-to-end CLI journeys, including invalid import recovery and retained history across restarts. Use the [review protocol](review.md) to collect the remaining human evidence and the [backlog](backlog.md) to track release readiness.
+The automated suite now passes eight end-to-end CLI journeys, including invalid import recovery, retained history across restarts, byte-for-byte HDFS source preservation and conflicting evidence that leaves both causes unresolved. Use the [review protocol](review.md) to collect the remaining human evidence and the [backlog](backlog.md) to track release readiness.
+
+## Acceptance status
+
+| Requirement | Evidence |
+| --- | --- |
+| Local workspace and complete incident lifecycle | README demonstration and CLI integration tests cover time-window import, timeline, triage, investigation notes, review-driven evidence searches, dashboard and report export. |
+| Specialized processing and source links | Parser, triage, retrieval, hypothesis proposal and critique have separate contracts. Evidence IDs resolve to source lines, and audit events and revisions are separate from the immutable SQLite source bytes. |
+| Local operation and resource bounds | Sample configuration, 10 MiB / 50,000-line ingestion cap, 12 searches per case, 25 candidates per search, and zero API cost. The trusted local OS account is the permission boundary. Shared per-user authorization is tracked separately. |
+| HDFS and held-out evaluation | 40 labeled held-out sequences and an experimental comparison are recorded above. The workspace can ingest bounded HDFS text with an explicit offset assumption. |
+| Reviewed evidence and analyst accuracy | 15 reproducible scenarios and an answer-free reviewer packet are ready. Independent judgments, analyst decision accuracy and operator triage times are pending. |
+| External usability review | Three sessions, recorded findings and any fixes or deferrals are pending participant input. |

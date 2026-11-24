@@ -15,6 +15,11 @@
 - Published [v0.2](https://github.com/KARTHIKEYAN124/incidentroom/releases/tag/v0.2) from [the integrated workspace commit](https://github.com/KARTHIKEYAN124/incidentroom/commit/6fa8436).
 - Codex prepared 15 evidence scenarios and ran a [paired local comparison](https://github.com/KARTHIKEYAN124/incidentroom/commit/ede6f92) for [#3](https://github.com/KARTHIKEYAN124/incidentroom/issues/3). Specialized evidence precision was 96.9% versus 81.6% for one pass. It produced 30 unresolved unsupported proposals versus 15. Repeated review now searches neighboring services after the recovery search, and all nine tests passed. The review packet exports source lines and both reports without the authored answers. Independent reviewers, operator timings, usability findings and the three-person demonstration remain pending.
 
+## 2026-11-24
+
+- Codex audited the functional, non-functional and evaluation checklist for [#3](https://github.com/KARTHIKEYAN124/incidentroom/issues/3). Added bounded HDFS import with explicit offset, block correlation and byte-preserving storage, a sample local configuration, per-case search limits and hypothesis-specific review decisions.
+- Verified 11 passing tests, including eight CLI journeys. New journeys check conflicting evidence and exact HDFS timestamps, block references and immutable bytes. Regenerated the 15-case reviewer packet. Human review, analyst timing and external usability sessions are still pending.
+
 ## Weekly entry guide
 
 Append a dated entry each active week. Include actual contributors, completed technical work, experiments and results, design changes, obstacles and fixes, with commit, issue or PR links. Record unmeasured results as pending.

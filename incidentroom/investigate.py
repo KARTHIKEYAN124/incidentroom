@@ -1,11 +1,14 @@
 """Local, deterministic triage, retrieval and hypothesis review."""
 
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import re
+
+from incidentroom.baseline import BLOCK
 
 
 HEADER = re.compile(r"^(\S+)\s+(\S+)\s+(INFO|WARN|ERROR)\s+(.*)$")
+HDFS_HEADER = re.compile(r"^(\d{6} \d{6})\s+\d+\s+(\w+)\s+([^:]+):\s*(.*)$")
 RECOVERY = re.compile(r"\b(recovered|restored|healthy|rollback|succeeded)\b", re.I)
 
 
@@ -16,18 +19,30 @@ def parse_time(value):
     return timestamp
 
 
-def parse(raw, start=None, end=None):
-    lines = raw.decode("utf-8").splitlines()
+def parse(raw, start=None, end=None, hdfs_offset=None):
+    """Return chronological events and invalid one-based source line numbers."""
+    lines = raw.decode("utf-8").split("\n")
+    if lines[-1] == "":
+        lines.pop()
     if len(lines) > 50_000:
         raise ValueError("Import exceeds 50,000 lines")
     events, invalid = [], []
     for number, line in enumerate(lines, 1):
-        match = HEADER.fullmatch(line)
+        line = line.removesuffix("\r")
+        blocks = []
+        match = (HDFS_HEADER if hdfs_offset is not None else HEADER).fullmatch(line)
         try:
             if match is None:
                 raise ValueError("Invalid header")
-            timestamp, service, severity, message = match.groups()
-            instant = parse_time(timestamp)
+            if hdfs_offset is None:
+                timestamp, service, severity, message = match.groups()
+                instant = parse_time(timestamp)
+                source_timestamp = timestamp
+            else:
+                source_timestamp, severity, service, message = match.groups()
+                instant = datetime.strptime(source_timestamp, "%y%m%d %H%M%S").replace(tzinfo=hdfs_offset)
+                timestamp = instant.isoformat()
+                blocks = list(dict.fromkeys(BLOCK.findall(message)))
         except ValueError:
             invalid.append(number)
             continue
@@ -35,22 +50,42 @@ def parse(raw, start=None, end=None):
             events.append({
                 "id": number, "timestamp": timestamp, "service": service,
                 "severity": severity, "message": message, "line": line,
+                "source_timestamp": source_timestamp, "blocks": blocks,
             })
     return sorted(events, key=lambda event: parse_time(event["timestamp"])), invalid
 
 
+def parse_offset(value):
+    if not re.fullmatch(r"[+-](?:[01]\d|2[0-3]):[0-5]\d", value):
+        raise ValueError("HDFS offset must use +HH:MM or -HH:MM")
+    minutes = int(value[1:3]) * 60 + int(value[4:])
+    return timezone(timedelta(minutes=minutes if value[0] == "+" else -minutes))
+
+
 def triage(events):
+    """Select severe events or recurring warnings from the same entity."""
     unique = {event["line"]: event for event in reversed(events)}
-    warnings = Counter(event["service"] for event in unique.values() if event["severity"] == "WARN")
+    def entities(event):
+        return event.get("blocks") or [event["service"]]
+
+    warnings = Counter(entity for event in unique.values() if event["severity"] == "WARN"
+                       for entity in entities(event))
     return [
         event for event in events if unique[event["line"]] == event and
-        (event["severity"] == "ERROR" or (event["severity"] == "WARN" and warnings[event["service"]] >= 2))
+        (event["severity"] in ("ERROR", "FATAL") or
+         (event["severity"] == "WARN" and any(warnings[entity] >= 2 for entity in entities(event))))
     ]
 
 
 def retrieve(events, anchor, criterion, prior_ids=()):
     """Return at most 25 matching events within five minutes of the anchor."""
     instant = parse_time(anchor["timestamp"])
+    anchor_blocks = set(anchor.get("blocks", ()))
+
+    def related(event):
+        if anchor_blocks:
+            return bool(anchor_blocks.intersection(event.get("blocks", ())))
+        return event["service"] == anchor["service"]
 
     def distance(event):
         return abs((parse_time(event["timestamp"]) - instant).total_seconds())
@@ -58,8 +93,8 @@ def retrieve(events, anchor, criterion, prior_ids=()):
     candidates = [
         event for event in events
         if distance(event) <= 300 and event["id"] not in prior_ids
-        and (event["service"] != anchor["service"] if criterion == "neighbor"
-             else event["service"] == anchor["service"]
+        and (not related(event) if criterion == "neighbor"
+             else related(event)
              and bool(RECOVERY.search(event["message"])) == (criterion == "recovery"))
     ]
     result = {}
@@ -68,20 +103,31 @@ def retrieve(events, anchor, criterion, prior_ids=()):
     return list(result.values())[:25]
 
 
+def propose(anchor, evidence):
+    """Return provisional explanations and the event IDs motivating them."""
+    recovery = [event["id"] for event in evidence if RECOVERY.search(event["message"])]
+    return [
+        {"id": "transient", "explanation": "Transient service degradation", "support": recovery},
+        {"id": "upstream", "explanation": "Upstream disruption or unrelated symptoms",
+         "support": [anchor["id"]]},
+    ]
+
+
 def review(anchor, evidence, criterion):
     """Interpret observations as symptoms and leave possible causes unresolved."""
     recovery = [event["id"] for event in evidence if RECOVERY.search(event["message"])]
+    limits = {
+        "transient": "Recovery timing alone does not establish cause." if recovery
+        else "No recovery appears in the selected evidence.",
+        "upstream": "The triggering symptom does not establish an upstream cause.",
+    }
     return {
         "criterion": criterion,
         "evidence_ids": list(dict.fromkeys([anchor["id"], *(event["id"] for event in evidence)])),
         "recovery_ids": recovery,
         "observation": f"Line {anchor['id']} triggered triage with severity {anchor['severity']}.",
-        "hypotheses": [
-            {"explanation": "Transient service degradation", "status": "unresolved",
-             "support": recovery, "limits": "Recovery timing alone does not establish cause."},
-            {"explanation": "Upstream disruption or unrelated symptoms", "status": "unresolved",
-             "support": [], "limits": "No upstream cause is established by this search."},
-        ],
+        "hypotheses": [{**item, "status": "unresolved", "limits": limits[item["id"]],
+                        "confidence": "low"} for item in propose(anchor, evidence)],
         "simulated_next_checks": ["Compare nearby dependency events", "Check whether the symptom recurred"],
         "search_limit": "No additional matching events were found." if not evidence else None,
     }

@@ -1,5 +1,7 @@
+from contextlib import closing
 import json
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -45,11 +47,13 @@ class WorkspaceJourneys(unittest.TestCase):
     def test_reject_and_revise(self):
         case = self.import_fixture()["id"]
         self.cli("investigate", case, 2)
-        revision = self.cli("review", case, "reject", "Check recovery", "--evidence", 2)
+        revision = self.cli("review", case, "reject", "Check recovery",
+                            "--hypothesis", "transient", "--evidence", 2)
         self.assertEqual(revision["criterion"], "recovery")
         self.assertEqual(revision["recovery_ids"], [7])
         report = self.cli("export", case)
         self.assertEqual(report["revisions"][0]["decision"]["action"], "reject")
+        self.assertEqual(report["revisions"][0]["decision"]["hypothesis"], "transient")
         self.assertEqual(report["evidence"]["line:7"]["message"], "write recovered")
         followup = self.cli("review", case, "revise", "Look at neighboring services")
         self.assertEqual(followup["criterion"], "neighbor")
@@ -80,3 +84,30 @@ class WorkspaceJourneys(unittest.TestCase):
         dashboard = self.cli("dashboard")
         self.assertEqual(dashboard["false_alerts"], 1)
         self.assertEqual(dashboard["cases"][0]["history"][1]["note"], "Follow up tomorrow")
+
+    def test_hdfs_import_preserves_timestamp_and_links_block_across_services(self):
+        path = self.db.parent / "hdfs.log"
+        source = (
+            b"081109 203615 12 ERROR dfs.First: failed blk_1\r\n"
+            b"081109 203616 13 INFO dfs.Second: retry for blk_1\r\n"
+            b"081109 203617 12 INFO dfs.First: unrelated blk_2\r\n"
+        )
+        path.write_bytes(source)
+        case = self.cli("import", path, "--hdfs-offset", "+02:00")["id"]
+        revision = self.cli("investigate", case, 1)
+        self.assertEqual(revision["evidence_ids"], [1, 2])
+        evidence = self.cli("export", case)["evidence"]["line:1"]
+        self.assertEqual(evidence["source_timestamp"], "081109 203615")
+        self.assertEqual(evidence["timestamp"], "2008-11-09T20:36:15+02:00")
+        with closing(sqlite3.connect(self.db)) as database:
+            self.assertEqual(database.execute("SELECT source FROM cases").fetchone()[0], source)
+            with self.assertRaises(sqlite3.IntegrityError):
+                database.execute("UPDATE cases SET source = x'00'")
+
+    def test_conflicting_evidence_keeps_causes_unresolved(self):
+        case = self.import_fixture()["id"]
+        self.cli("investigate", case, 2)
+        revision = self.cli("review", case, "reject", "Later recovery contradicts ongoing failure")
+        self.assertEqual(revision["evidence_ids"], [2, 7])
+        self.assertTrue(all(item["confidence"] == "low" and item["status"] == "unresolved"
+                            for item in revision["hypotheses"]))
