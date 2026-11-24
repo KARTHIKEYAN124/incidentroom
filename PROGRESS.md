@@ -21,6 +21,8 @@
 - Verified 11 passing tests, including eight CLI journeys. New journeys check conflicting evidence and exact HDFS timestamps, block references and immutable bytes. Regenerated the 15-case reviewer packet. Human review, analyst timing and external usability sessions are still pending.
 - Codex reviewed all 15 cases against their source lines for [#3](https://github.com/KARTHIKEYAN124/incidentroom/issues/3). The [case-by-case review](docs/evaluation.md#codex-review-of-the-15-case-packet) records seven accepts and eight revise decisions for the specialized report. It flags irrelevant cited text, a mislabeled malformed-record fixture and an unsupported recovery inference after rollback. This is AI-assisted evidence. The independent review, usability sessions and three-person walkthrough remain pending.
 
+- Codex reran the [technical acceptance checks](docs/evaluation.md#verification-rerun-on-2026-11-24) for [#3](https://github.com/KARTHIKEYAN124/incidentroom/issues/3). All 11 tests passed, the standalone incident lifecycle and failed-import retry passed, and both the 40-block HDFS benchmark and 15-case report comparison reproduced the earlier scores. The evaluation lists every extra citation by case and the updated processing times.
+
 ## Weekly entry guide
 
 Append a dated entry each active week. Include actual contributors, completed technical work, experiments and results, design changes, obstacles and fixes, with commit, issue or PR links. Record unmeasured results as pending.

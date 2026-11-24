@@ -35,6 +35,14 @@ Both retrieved every relevant line in this set. The specialized workflow still c
 
 The automated suite now passes eight end-to-end CLI journeys, including invalid import recovery, retained history across restarts, byte-for-byte HDFS source preservation and conflicting evidence that leaves both causes unresolved. Use the [review protocol](review.md) to collect the remaining human evidence and the [backlog](backlog.md) to track release readiness.
 
+## Verification rerun on 2026-11-24
+
+The local HDFS archive scan reproduced the reported checksums and confusion counts on the same 40 held-out blocks. The severity baseline missed seven anomalies and flagged six normal blocks. The transition scorer missed zero anomalies and flagged 15 normal blocks. The locally regenerated manifest records every block prediction, split and source line reference.
+
+All 11 automated tests passed in 6.881 seconds, including eight integrated CLI journeys. A separate run against a fresh database imported the fixture, flagged line 2, reported line 6 as malformed, produced two hypotheses, recorded a rejection, found recovery evidence on line 7, and exported both revisions and the source text. An invalid date was rejected without creating a case. Retrying with a valid date succeeded.
+
+All 15 report scenarios were rerun. The one-pass report cited an irrelevant or duplicate line in seven cases. The specialized report did so in one case. Neither missed a relevant line under the authored rubric. Both cited line 2 in `instruction-like`. The six additional one-pass citation errors were in `neighbor-noise`, `no-confirmation`, `cache-miss`, `dependency-unknown`, `duplicate-record` and `ambiguous-recovery`. Median local processing time in this run was 0.010 ms for one pass and 0.050 ms for the specialized workflow. Citation precision and unsupported proposal counts matched the earlier run. Both methods again spent USD 0 on external APIs.
+
 ## Acceptance status
 
 ### Codex review of the 15-case packet
