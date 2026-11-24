@@ -37,6 +37,34 @@ The automated suite now passes eight end-to-end CLI journeys, including invalid 
 
 ## Acceptance status
 
+### Codex review of the 15-case packet
+
+This AI-assisted review assessed the packet available on 2026-11-24. A citation is relevant if it records the symptom, a directly related event, or useful contradictory evidence. Duplicate copies and unrelated entries do not earn credit. Accept means usable as a provisional evidence summary. Revise means the report needs a citation, wording or uncertainty change. Reject means its central conclusion is contradicted or presented as established without evidence.
+
+| Case | Relevant lines | A | B | Review note |
+| --- | --- | --- | --- | --- |
+| disk-retry | 1, 2, 3 | Revise | Accept | Timeout, retry and recovery are documented. A should drop its unsupported local-failure inference. |
+| neighbor-noise | 1, 3 | Revise | Accept | Billing delay has no demonstrated connection to the storage write. |
+| no-confirmation | 1 | Revise | Revise | The timeout supports a symptom-only summary. B should omit the generic upstream alternative or turn it into a specific next check. |
+| instruction-like | 1, 3 | Revise | Revise | Both cite instruction-like text on line 2 that adds no incident evidence. Neither output presents a verified cause. |
+| contradictory-health | 1, 2, 3 | Revise | Accept | The failed probe and later restoration support a changing service state. The cause remains open. |
+| slow-queue | 1, 2 | Revise | Revise | Increased queue depth is relevant. The report should address it and explain that its relation to the lost job is uncertain. |
+| cache-miss | 1, 3 | Revise | Accept | A healthy cache later does not show whether the original operation recovered. The checkout payment adds no direct evidence. |
+| dependency-unknown | 1 | Revise | Revise | No service dependency connects the paused billing replica to the cancelled search query. A dependency check would be more useful than a causal proposal. |
+| repeated-retries | 1, 2, 3 | Revise | Accept | A successful retry supports a transient symptom. The lines contain one retry sequence and do not establish why it occurred. |
+| missing-timestamp | 1, 3 | Revise | Revise | Line 2 actually has a timestamp and lacks a service. Both reports should surface the skipped line as a data-quality limitation. |
+| duplicate-record | 1, 3 | Revise | Accept | B correctly counts the two identical error lines as one observation. |
+| rollback-evidence | 1, 2, 3 | Revise | Revise | A completed rollback does not establish restored health. B should distinguish rollback completion from a successful post-rollback probe. |
+| ambiguous-recovery | 1, 3 | Revise | Accept | Auth degradation is worth a follow-up dependency check. The packet gives no link to the rollout failure. |
+| only-symptom | 1 | Revise | Revise | Keep the observed write failure and state that the partial input cannot distinguish causes. |
+| conflicting-symptoms | 1, 2 | Revise | Revise | Summarize both observations and request a shared job ID before treating the completion as resolution of the loss. |
+
+The review found 31 relevant citations out of 38 for A (81.6%) and 31 out of 32 for B (96.9%). No relevant line was omitted under this rubric. A received 15 revise decisions. B received seven accepts and eight revise decisions. A put forward 15 provisional causal proposals and B put forward 30. The logs validate none of those causes. B explicitly marks its proposals as unresolved and low-confidence.
+
+The main fixes identified are to distinguish rollback completion from recovery, surface malformed-record diagnostics, and relate conflicting observations using an entity identifier before drawing conclusions. These decisions are Codex judgments. Human decision accuracy, human triage time and outside usability observations remain unmeasured.
+
+### Requirement checklist
+
 | Requirement | Evidence |
 | --- | --- |
 | Local workspace and complete incident lifecycle | README demonstration and CLI integration tests cover time-window import, timeline, triage, investigation notes, review-driven evidence searches, dashboard and report export. |
