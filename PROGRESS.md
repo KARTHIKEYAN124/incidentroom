@@ -30,3 +30,7 @@ Append a dated entry each active week. Include actual contributors, completed te
 ## 2026-12-13
 
 Codex added the [CPU benchmark](https://github.com/KARTHIKEYAN124/incidentroom/commit/22e9d20), corrected [trace and recovery handling](https://github.com/KARTHIKEYAN124/incidentroom/commit/b738612) and added [review scoring and tests](https://github.com/KARTHIKEYAN124/incidentroom/commit/77b7584) for [#3](https://github.com/KARTHIKEYAN124/incidentroom/issues/3). All 15 tests passed. Neural F1 reached 0.800 with four misses. Citation filtering removed the remaining authored false citation. Both hypotheses per case still lack causal confirmation. External sessions and team contributions require actual participant records.
+
+### December 13 follow-up
+
+Codex added the [resumable reviewer](https://github.com/KARTHIKEYAN124/incidentroom/commit/25d9bb5), [sequence experiments and attribution](https://github.com/KARTHIKEYAN124/incidentroom/commit/f5a768e) and [graph simulation and tests](https://github.com/KARTHIKEYAN124/incidentroom/commit/6af6304). Eighteen tests passed. The best observed F1 was 0.850. LSTM recall fell to 0.550. HDFS lacks service exposure labels, so the graph benchmark remains synthetic. No external participant results were available for issue #3.

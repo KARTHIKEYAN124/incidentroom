@@ -102,3 +102,7 @@ The command lists every score and all eight errors. The model uses both classes 
 The current authored regression set includes a genuinely missing timestamp. The specialized workflow excludes common instruction-like phrases, separates rollback from recovery and flags skipped lines. Its combined search retrieved 31/31 relevant citations with no extras. One pass retained the seven extras listed above (31/38). Median computation times were 0.0765 ms specialized and 0.0104 ms one pass. Cost was USD 0. All 30 specialized and 15 baseline causal proposals remain unsupported. The earlier packet judgments apply to the November version only. The December fixtures guided development and cannot establish generalization. The CLI runs each search separately on reviewer feedback.
 
 All 15 automated tests passed. Independent review, timed operator sessions and the team demonstration remain pending.
+
+### Optional sequence and graph models
+
+See the [PyTorch comparison and complete error index](deep.md#2026-12-13-pytorch-results). The contrastive classifier scored 0.850 F1 on the reused held-out sample. The graph experiment uses separately generated synthetic labels. Human decisions and operator timing remain pending.

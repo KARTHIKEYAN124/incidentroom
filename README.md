@@ -43,6 +43,12 @@ On 40 held-out HDFS blocks the severity baseline achieved 0.667 F1. The experime
 
 The CLI uses a single local user and its own workspace input format. Its hypotheses are templates, and it cannot verify causality. Across 15 authored regression cases, citation precision was 81.6% for one pass and 100% for specialized retrieval. All 30 specialized causal proposals remain unverified. Independent evidence review and usability validation follow the [review protocol](docs/review.md).
 
+## Deep learning and review tools
+
+See [CPU experiments, installation and results](docs/deep.md) for masked log modeling, an LSTM autoencoder, a transformer classifier, contrastive retrieval, event attribution and the service dependency GNN. The contrastive vote achieved 0.850 F1 on the reused 40-block holdout. The graph is a synthetic exposure demonstration. Neither changes live triage.
+
+Run a private timed session with `python -m incidentroom.human_review data/analyst.csv`. The [review guide](docs/review.md) covers independent adjudication, scoring and usability sessions.
+
 ## Roadmap
 
 Complete the independent review and final evaluation for v1.0. Future work includes a chronological benchmark, a citation-checked report generator that abstains on insufficient evidence, and authentication and case permissions for shared use.
