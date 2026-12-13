@@ -8,3 +8,5 @@ __pycache__/
 /data/
 /exports/
 *.sqlite3
+web/node_modules/
+web/dist/
