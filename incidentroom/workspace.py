@@ -32,7 +32,7 @@ def audit(state, action, **details):
     state["history"].append({"at": datetime.now(timezone.utc).isoformat(), "action": action, **details})
 
 
-def import_case(connection, path, lower=None, upper=None, hdfs_offset=None):
+def import_case(connection, path, lower=None, upper=None, hdfs_offset=None, ai=False, dependencies=None):
     start = parse_time(lower) if lower else None
     end = parse_time(upper) if upper else None
     if start is not None and end is not None and start > end:
@@ -53,6 +53,12 @@ def import_case(connection, path, lower=None, upper=None, hdfs_offset=None):
         "hdfs_offset": hdfs_offset, "search_budget": MAX_SEARCHES,
     }
     audit(state, "imported")
+    if ai:
+        state["ai"] = True
+        if (offset is not None and Path("data/models.pt").exists()) or dependencies:
+            from incidentroom.models import enrich
+            enrich(state, dependencies)
+            audit(state, "model_triage", blocks=len(state.get("blocks", {})), graph="graph" in state)
     with connection:
         connection.execute("INSERT INTO cases VALUES (?, ?, ?)", (case_id, raw, json.dumps(state)))
     return {"id": case_id, "timeline": state["timeline"], "invalid_lines": invalid}
@@ -74,6 +80,15 @@ def investigate(state, line_id, criterion="service", prior=()):
     evidence = retrieve(state["events"], anchor, criterion, prior)
     revision = review(anchor, evidence, criterion, state["invalid_lines"])
     revision["anchor"] = line_id
+    alerts = [key for key, block in state.get("blocks", {}).items()
+              if block.get("scores", {}).get("contrastive", {}).get("alert")
+              and block["source_ids"][0] == line_id]
+    if alerts:
+        revision["observation"] = (f"Line {line_id} marks the start of a flagged block sequence "
+                                   f"({', '.join(alerts)}). The contrastive vote applies to the sequence.")
+    if state.get("ai"):
+        from incidentroom.rag import augment
+        augment(state, revision)
     state["revisions"].append(revision)
     audit(state, "investigated", line=line_id, criterion=criterion)
     return revision
@@ -106,12 +121,17 @@ def decide(state, action, note, evidence, hypothesis=None):
         prior = {line for item in state["revisions"] if item["anchor"] == revision["anchor"]
                  for line in item["evidence_ids"]}
         criterion = "neighbor" if revision["criterion"] == "recovery" else "recovery"
+        if state.get("ai"):
+            from incidentroom.rag import plan_search
+            criterion = plan_search(revision, note)
         return investigate(state, revision["anchor"], criterion, prior)
     return revision
 
 
 def export_report(state):
     ids = set(state["timeline"])
+    for block in state.get("blocks", {}).values():
+        ids.update(block.get("source_ids", []))
     for revision in state["revisions"]:
         ids.update(revision["evidence_ids"])
         ids.update(revision.get("decision", {}).get("evidence_ids", []))
@@ -133,7 +153,7 @@ def dashboard(connection):
 
 def run(connection, args):
     if args.command == "import":
-        return import_case(connection, args.path, args.start, args.end, args.hdfs_offset)
+        return import_case(connection, args.path, args.start, args.end, args.hdfs_offset, args.ai)
     if args.command == "dashboard":
         return dashboard(connection)
     with connection:
@@ -162,6 +182,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     importer = commands.add_parser("import", help="Import timestamped service logs")
     importer.add_argument("path", type=Path)
+    importer.add_argument("--ai", action="store_true", help="Enable local model triage and cited generation")
     importer.add_argument("--start")
     importer.add_argument("--end")
     importer.add_argument("--hdfs-offset", help="Import HDFS text using this explicit UTC offset")
