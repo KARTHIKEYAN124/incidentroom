@@ -37,3 +37,19 @@ python -m incidentroom.score_reviews data/adjudicated.csv data/analyst.csv
 ```
 
 Each file must cover all 30 reports once. The output separates A and B, measures analyst decisions against adjudication, lists disagreements and calculates citation precision against the adjudicated lines. Review duration measures report assessment only. Time the full CLI journey separately.
+
+## Timed review runner
+
+Each person runs the following locally with a distinct private file name. Use an alias and leave out personal details. Use a new path for the corrected December packet.
+
+```sh
+python -m incidentroom.human_review data/analyst.csv
+```
+
+Press Enter to display each report. Type q between reports to pause. Run the same command to resume. The timer includes reading and typing, so avoid interruptions within a report. A blank line list means no relevant evidence. Count unsupported explanations even if labeled provisional. Accept a usable provisional summary, revise a fixable citation or uncertainty gap, and reject a contradicted or falsely verified conclusion. The runner presents 15 cases with two reports each in fixed order. Familiarity with the first report may affect the second timing.
+
+An independent adjudicator uses a separate file such as data/adjudicated.csv. Use the scoring command above after both reviews. Keep both files out of Git. The three usability sessions and team walkthrough remain separate activities.
+
+### December 13 AI-assisted packet audit
+
+I checked all 30 citation lists against the fixture text. A needs review in every case because its local failure suggestion lacks a direct cause observation. Seven A reports also cite noise or a duplicate. B now excludes the instruction, flags the malformed timestamp and requests a health check after rollback. In only-symptom the generator inserted an empty continuation, now removed. In slow-queue and conflicting-symptoms the cited context deserves explicit discussion. In no-confirmation, dependency-unknown and only-symptom both proposed causes remain speculative. B's other health signals still cannot prove operation-level resolution. These findings are an automated assistant review. They contribute zero human responses or timing samples.

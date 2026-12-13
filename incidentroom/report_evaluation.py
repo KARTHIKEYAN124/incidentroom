@@ -15,6 +15,8 @@ SCENARIOS = Path(__file__).resolve().parents[1] / "examples" / "evidence-scenari
 
 def fixture(row):
     anchor = f"2026-11-22T10:00:01+01:00 {row['service']} ERROR {row['symptom']}"
+    if not row["context_service"] and not row["context"] and not row["recovery"]:
+        return anchor.encode()
     if not row["context_service"]:
         context = f"{row['service']} INFO {row['context']}"
     elif row["context_service"] == "duplicate":
