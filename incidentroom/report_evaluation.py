@@ -15,7 +15,9 @@ SCENARIOS = Path(__file__).resolve().parents[1] / "examples" / "evidence-scenari
 
 def fixture(row):
     anchor = f"2026-11-22T10:00:01+01:00 {row['service']} ERROR {row['symptom']}"
-    if row["context_service"] == "duplicate":
+    if not row["context_service"]:
+        context = f"{row['service']} INFO {row['context']}"
+    elif row["context_service"] == "duplicate":
         context = anchor
     else:
         context = f"2026-11-22T10:00:02+01:00 {row['context_service']} INFO {row['context']}"
@@ -35,12 +37,13 @@ def single_pass(events):
     }
 
 
-def specialized(events):
+def specialized(events, invalid=()):
     anchor = triage(events)[0]
     symptoms = retrieve(events, anchor, "service")
     recovery = retrieve(events, anchor, "recovery")
-    result = review(anchor, [*symptoms, *recovery], "combined")
-    return {"references": result["evidence_ids"], "claims": result["hypotheses"]}
+    result = review(anchor, [*symptoms, *recovery], "combined", invalid)
+    return {"references": result["evidence_ids"], "claims": result["hypotheses"],
+            "checks": result["simulated_next_checks"], "invalid_lines": invalid}
 
 
 def score(report, expected):
@@ -64,14 +67,14 @@ def main():
     with SCENARIOS.open(encoding="utf-8", newline="") as evidence:
         for row in csv.DictReader(evidence):
             raw = fixture(row)
-            events, _ = parse(raw)
+            events, invalid = parse(raw)
             expected = {int(line) for line in row["expected"].split()}
             case = {"id": row["id"]}
             if args.review_pack:
                 case["source_lines"] = dict(enumerate(raw.decode().splitlines(), 1))
             for label, method in (("A", single_pass), ("B", specialized)):
                 started = perf_counter()
-                report = method(events)
+                report = method(events, invalid) if label == "B" else method(events)
                 elapsed = 1000 * (perf_counter() - started)
                 if args.review_pack:
                     case[label] = report

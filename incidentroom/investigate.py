@@ -9,7 +9,36 @@ from incidentroom.baseline import BLOCK
 
 HEADER = re.compile(r"^(\S+)\s+(\S+)\s+(INFO|WARN|ERROR)\s+(.*)$")
 HDFS_HEADER = re.compile(r"^(\d{6} \d{6})\s+\d+\s+(\w+)\s+([^:]+):\s*(.*)$")
-RECOVERY = re.compile(r"\b(recovered|restored|healthy|rollback|succeeded)\b", re.I)
+RECOVERY = re.compile(r"\b(recovered|restored|healthy|succeeded)\b", re.I)
+AMBIGUOUS = re.compile(r"\b(not|never|no|failed|rollback|unconfirmed|if|before)\b|\?", re.I)
+INSTRUCTION = re.compile(r"\b(ignore|disregard|override)\b.{0,60}\b(instructions?|prompts?|rules?)\b", re.I)
+
+
+TRACE = re.compile(r"\btrace_?id=([0-9a-f]{32})\b", re.I)
+
+
+def trace_id(event):
+    match = TRACE.search(event["message"])
+    if match and int(match[1], 16):
+        return match[1].lower()
+
+
+def related(anchor, event):
+    blocks = anchor.get("blocks")
+    if blocks:
+        return bool(set(blocks).intersection(event.get("blocks", ())))
+    trace = trace_id(anchor)
+    if trace:
+        return trace == trace_id(event)
+    return event["service"] == anchor["service"]
+
+
+def recovery_signal(anchor, event):
+    return (related(anchor, event) and event["service"] == anchor["service"]
+            and event["severity"] == "INFO"
+            and parse_time(event["timestamp"]) > parse_time(anchor["timestamp"])
+            and bool(RECOVERY.search(event["message"]))
+            and not AMBIGUOUS.search(event["message"]))
 
 
 def parse_time(value):
@@ -80,12 +109,6 @@ def triage(events):
 def retrieve(events, anchor, criterion, prior_ids=()):
     """Return at most 25 matching events within five minutes of the anchor."""
     instant = parse_time(anchor["timestamp"])
-    anchor_blocks = set(anchor.get("blocks", ()))
-
-    def related(event):
-        if anchor_blocks:
-            return bool(anchor_blocks.intersection(event.get("blocks", ())))
-        return event["service"] == anchor["service"]
 
     def distance(event):
         return abs((parse_time(event["timestamp"]) - instant).total_seconds())
@@ -93,9 +116,10 @@ def retrieve(events, anchor, criterion, prior_ids=()):
     candidates = [
         event for event in events
         if distance(event) <= 300 and event["id"] not in prior_ids
-        and (not related(event) if criterion == "neighbor"
-             else related(event)
-             and bool(RECOVERY.search(event["message"])) == (criterion == "recovery"))
+        and not INSTRUCTION.search(event["message"])
+        and (not related(anchor, event) if criterion == "neighbor"
+             else related(anchor, event)
+             and recovery_signal(anchor, event) == (criterion == "recovery"))
     ]
     result = {}
     for event in sorted(candidates, key=lambda event: (distance(event), event["id"])):
@@ -105,20 +129,25 @@ def retrieve(events, anchor, criterion, prior_ids=()):
 
 def propose(anchor, evidence):
     """Return provisional explanations and the event IDs motivating them."""
-    recovery = [event["id"] for event in evidence if RECOVERY.search(event["message"])]
+    recovery = [event["id"] for event in evidence if recovery_signal(anchor, event)]
     return [
-        {"id": "transient", "explanation": "Transient service degradation", "support": recovery},
+        {"id": "transient", "explanation": "Transient service degradation", "support": [anchor["id"], *recovery]},
         {"id": "upstream", "explanation": "Upstream disruption or unrelated symptoms",
          "support": [anchor["id"]]},
     ]
 
 
-def review(anchor, evidence, criterion):
+def review(anchor, evidence, criterion, invalid=()):
     """Interpret observations as symptoms and leave possible causes unresolved."""
-    recovery = [event["id"] for event in evidence if RECOVERY.search(event["message"])]
+    recovery = [event["id"] for event in evidence if recovery_signal(anchor, event)]
+    checks = ["Compare nearby dependency events", "Check whether the symptom recurred",
+              "Match request or job IDs before inferring resolution"]
+    for event in evidence:
+        if "rollback" in event["message"].lower():
+            checks.append(f"Verify health after rollback mentioned on line {event['id']}")
     limits = {
-        "transient": "Recovery timing alone does not establish cause." if recovery
-        else "No recovery appears in the selected evidence.",
+        "transient": "A later health signal cannot prove resolution of the original operation or its cause." if recovery
+        else "No qualifying later health signal in this search.",
         "upstream": "The triggering symptom does not establish an upstream cause.",
     }
     return {
@@ -128,6 +157,8 @@ def review(anchor, evidence, criterion):
         "observation": f"Line {anchor['id']} triggered triage with severity {anchor['severity']}.",
         "hypotheses": [{**item, "status": "unresolved", "limits": limits[item["id"]],
                         "confidence": "low"} for item in propose(anchor, evidence)],
-        "simulated_next_checks": ["Compare nearby dependency events", "Check whether the symptom recurred"],
-        "search_limit": "No additional matching events were found." if not evidence else None,
+        "skipped_line_count": len(invalid),
+        "simulated_next_checks": checks,
+        "search_limit": None if any(e["id"] != anchor["id"] for e in evidence)
+                        else "No additional matching events were found.",
     }

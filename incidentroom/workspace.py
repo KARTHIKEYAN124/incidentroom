@@ -72,7 +72,7 @@ def investigate(state, line_id, criterion="service", prior=()):
     if anchor is None or line_id not in state["timeline"]:
         raise ValueError("Select a line ID from the anomaly timeline")
     evidence = retrieve(state["events"], anchor, criterion, prior)
-    revision = review(anchor, evidence, criterion)
+    revision = review(anchor, evidence, criterion, state["invalid_lines"])
     revision["anchor"] = line_id
     state["revisions"].append(revision)
     audit(state, "investigated", line=line_id, criterion=criterion)

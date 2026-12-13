@@ -41,7 +41,8 @@ class WorkspaceJourneys(unittest.TestCase):
     def test_investigate_misleading_events(self):
         case = self.import_fixture()["id"]
         revision = self.cli("investigate", case, 2)
-        self.assertEqual(revision["evidence_ids"], [2, 1, 5])
+        self.assertEqual(revision["evidence_ids"], [2, 1])
+        self.assertEqual(revision["skipped_line_count"], 1)
         self.assertTrue(all(item["status"] == "unresolved" for item in revision["hypotheses"]))
 
     def test_reject_and_revise(self):
