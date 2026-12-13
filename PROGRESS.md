@@ -34,3 +34,7 @@ Codex added the [CPU benchmark](https://github.com/KARTHIKEYAN124/incidentroom/c
 ### December 13 follow-up
 
 Codex added the [resumable reviewer](https://github.com/KARTHIKEYAN124/incidentroom/commit/25d9bb5), [sequence experiments and attribution](https://github.com/KARTHIKEYAN124/incidentroom/commit/f5a768e) and [graph simulation and tests](https://github.com/KARTHIKEYAN124/incidentroom/commit/6af6304). Eighteen tests passed. The best observed F1 was 0.850. LSTM recall fell to 0.550. HDFS lacks service exposure labels, so the graph benchmark remains synthetic. No external participant results were available for issue #3.
+
+### December 13 dashboard integration
+
+Codex connected [local inference and retrieval](https://github.com/KARTHIKEYAN124/incidentroom/commit/b0a6b55) to the [React dashboard and SQLite API](https://github.com/KARTHIKEYAN124/incidentroom/commit/6ae835e). Constrained generation replaced unreliable free-form extraction. All 23 tests passed in the prepared environment. Chrome verified the sample lifecycle and invalid-offset recovery. Independent human review is still pending for issue #3.

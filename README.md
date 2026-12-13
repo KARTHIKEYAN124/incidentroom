@@ -1,8 +1,41 @@
 # IncidentRoom
 
-IncidentRoom is an offline command-line investigation workspace for students and junior operations analysts. Import a bounded log collection, investigate a flagged event, review its hypotheses and export a JSON report with exact source references.
+IncidentRoom is a local investigation dashboard and CLI for students and junior operations analysts. Import a bounded log collection, investigate a flagged event, review its hypotheses and export a JSON report with exact source references.
 
 See the [project proposal and architecture](docs/proposal.md), [dated progress log](PROGRESS.md), and [prioritized backlog](docs/backlog.md).
+
+## Open the dashboard
+
+From the project directory on Windows, use Node.js with npm and Python 3.12. The dashboard can run without downloaded weights using source excerpts and rule-based triage.
+
+```powershell
+npm.cmd --prefix web ci
+npm.cmd --prefix web run build
+python -m incidentroom.server
+```
+
+Open [IncidentRoom](http://127.0.0.1:8765/). Choose **Import logs** and **Open sample case**, then **Investigate**. Enter "Check recovery" and select **Reject**. Inspect the new recovery citation, enter a decision note, choose **Accept** and **Export**. The first generation after starting the server may take a minute. The browser and CLI share incidentroom.sqlite3 by default. Keep the listener on loopback and use a private database. The dashboard has no multi-user authentication.
+
+### Enable local AI
+
+For a fresh installation use uv and the following commands. Skip environment creation if .venv already exists. Stop the previous server before restarting with this Python environment. Only setup needs network access. The [HDFS archive](docs/evaluation.md) is required only for training the block detectors.
+
+```powershell
+uv venv --python 3.12 .venv
+uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.8.0
+uv pip install -r requirements-ai.txt
+.venv\Scripts\python -m incidentroom.setup_ai
+.venv\Scripts\python -m incidentroom.models data/HDFS_v1.zip
+.venv\Scripts\python -m incidentroom.server
+```
+
+The setup command downloads [FLAN-T5 small](https://huggingface.co/google/flan-t5-small) to data/flan-local and verifies the weights. Training saves data/models.pt. Keep both local. New dashboard imports enable AI automatically. Existing cases retain their original settings. The CLI equivalent is `python -m incidentroom.workspace import examples/incident.log --ai` using the prepared environment.
+
+* **Block scoring** requires HDFS-format text and an explicit offset. Up to 16 blocks are scored in source order. The first training-width events of each block feed all four sequence models. Export includes omitted and unknown counts, contrastive neighbors and transformer line attributions. Unknown-only sequences abstain. A positive contrastive vote adds a block marker at its first line. This is experimental and may flag a partial sequence.
+* **Service exposure** accepts a caller-to-dependencies JSON object during import. Try examples/incident.log with the mapping from examples/dependencies.json. The GNN estimates simulated exposure using supplied relationships.
+* **Agentic retrieval** searches up to 25 nearby records per revision. The planner routes objections about upstream services, retries or recovery to a different search and excludes prior citations. The generator receives up to five ranked related messages. FLAN uses constrained decoding to select a source quote. The critic checks it against the retrieved messages, allowing whitespace and trailing period normalization. Missing weights or rejected output fall back to original evidence. Instruction-like anchors trigger abstention. The critic checks source fidelity only. A matching quote cannot establish a cause or confirm resolution.
+
+Run `.venv\Scripts\python -m unittest discover -s tests -v` after preparation. Optional model tests skip if their prerequisites are missing. See [integration results](docs/evaluation.md#dashboard-integration) and [the CPU benchmark](docs/deep.md).
 
 ## Local baseline
 
@@ -45,12 +78,12 @@ The CLI uses a single local user and its own workspace input format. Its hypothe
 
 ## Deep learning and review tools
 
-See [CPU experiments, installation and results](docs/deep.md) for masked log modeling, an LSTM autoencoder, a transformer classifier, contrastive retrieval, event attribution and the service dependency GNN. The contrastive vote achieved 0.850 F1 on the reused 40-block holdout. The graph is a synthetic exposure demonstration. Neither changes live triage.
+See [CPU experiments, installation and results](docs/deep.md) for masked log modeling, an LSTM autoencoder, a transformer classifier, contrastive retrieval, event attribution and the service dependency GNN. The contrastive vote achieved 0.850 F1 on the reused 40-block holdout. Operational checkpoints train separately and this metric does not measure dashboard performance.
 
 Run a private timed session with `python -m incidentroom.human_review data/analyst.csv`. The [review guide](docs/review.md) covers independent adjudication, scoring and usability sessions.
 
 ## Roadmap
 
-Complete the independent review and final evaluation for v1.0. Future work includes a chronological benchmark, a citation-checked report generator that abstains on insufficient evidence, and authentication and case permissions for shared use.
+Complete the independent review and final evaluation for v1.0. Future work includes a chronological benchmark and authentication and case permissions for shared use.
 
 Keep source datasets and private case exports in ignored local directories. See the proposal for dataset terms, cost assumptions and limits.

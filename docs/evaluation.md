@@ -106,3 +106,11 @@ All 15 automated tests passed. Independent review, timed operator sessions and t
 ### Optional sequence and graph models
 
 See the [PyTorch comparison and complete error index](deep.md#2026-12-13-pytorch-results). The contrastive classifier scored 0.850 F1 on the reused held-out sample. The graph experiment uses separately generated synthetic labels. Human decisions and operator timing remain pending.
+
+## Dashboard integration
+
+On 2026-12-13 the production Vite build completed and all 23 Python tests passed with the local checkpoint. The new tests cover import failure recovery, prompt-like content, unsupported drafts, missing generation weights, objection routing, SQLite persistence, source export, four live model scores, graph exposure and line attribution.
+
+Playwright with Chrome at 1440 by 950 and 390 by 844 rendered the sample without horizontal overflow. FLAN selected the timeout on line 150. The critic verified the quote. Rejecting with a recovery request found a later health signal. Acceptance, JSON download and reload preserved the reviewed state. An invalid HDFS offset was recoverable in the import dialog. Correcting it displayed the four scores and simulated graph exposure. The unconstrained prototype produced a paraphrase, so generation now selects a retrieved quote under a token constraint. The critic independently checks the decoded output.
+
+These are software checks. No independent reviewer accuracy or usability results were inferred. Initial model loading was slow on CPU. The 15-case comparison above measures the earlier rule pipeline and does not evaluate FLAN or establish the accuracy of operational checkpoints.
