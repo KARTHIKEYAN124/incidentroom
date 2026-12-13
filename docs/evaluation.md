@@ -81,3 +81,24 @@ The main fixes identified are to distinguish rollback completion from recovery, 
 | HDFS and held-out evaluation | 40 labeled held-out sequences and an experimental comparison are recorded above. The workspace can ingest bounded HDFS text with an explicit offset assumption. |
 | Reviewed evidence and analyst accuracy | 15 reproducible scenarios and an answer-free reviewer packet are ready. Independent judgments, analyst decision accuracy and operator triage times are pending. |
 | External usability review | Three sessions, recorded findings and any fixes or deferrals are pending participant input. |
+
+## 2026-12-13 update
+
+Run the optional supervised neural experiment on the same archive with Python 3.14 and NumPy 2.5.5.
+
+```sh
+python -m pip install numpy==2.5.5
+python -m incidentroom.neural data/HDFS_v1.zip
+```
+
+The CPU model uses log-scaled adjacent template counts with severity and boundary markers. It learns the vocabulary from 40 development blocks, ignores unseen pairs and trains two hidden layers of 16 and 8 units for 500 full-batch updates with seed 42. The decision threshold is 0.5. No GPU or API is used. Replay scans the full archive once. The model stays separate from live triage.
+
+| Held-out method | TP | FP | FN | TN | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Neural classifier | 16 | 4 | 4 | 16 | 0.800 | 0.800 | 0.800 |
+
+The command lists every score and all eight errors. The model uses both classes during training. The transition rule learns only from normal sequences. The neural model missed four anomalies the transition rule caught while reducing false positives by eleven. Prior experiments used this same small test set. Revalidate on fresh chronological data before deployment.
+
+The current authored regression set includes a genuinely missing timestamp. The specialized workflow excludes common instruction-like phrases, separates rollback from recovery and flags skipped lines. Its combined search retrieved 31/31 relevant citations with no extras. One pass retained the seven extras listed above (31/38). Median computation times were 0.0765 ms specialized and 0.0104 ms one pass. Cost was USD 0. All 30 specialized and 15 baseline causal proposals remain unsupported. The earlier packet judgments apply to the November version only. The December fixtures guided development and cannot establish generalization. The CLI runs each search separately on reviewer feedback.
+
+All 15 automated tests passed. Independent review, timed operator sessions and the team demonstration remain pending.

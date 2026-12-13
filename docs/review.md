@@ -27,3 +27,13 @@ Record findings without personal information. Reproduce critical defects and lin
 ## Team walkthrough
 
 Each of the three team members should demonstrate the entire workflow from dataset access and parsing through triage, review, revision and export. Each should explain the anomaly metrics, evidence precision trade-off, unsupported hypotheses, local API cost and what the system can infer about causality. Link actual authored commits and review work in PROGRESS.md. Record the presenters and demonstration link or date in the final evaluation entry.
+
+## Score the December packet
+
+Use the current packet and two copies of [the blank CSV](../examples/review-template.csv). Have the analyst and independent adjudicator work separately. Use space-separated line numbers in relevant, an integer count in unsupported, accept/revise/reject in decision, positive elapsed seconds and a quoted reason if it contains commas. Resolve rubric disputes before scoring. Save both files under ignored data/ and keep reviewer identities private.
+
+```sh
+python -m incidentroom.score_reviews data/adjudicated.csv data/analyst.csv
+```
+
+Each file must cover all 30 reports once. The output separates A and B, measures analyst decisions against adjudication, lists disagreements and calculates citation precision against the adjudicated lines. Review duration measures report assessment only. Time the full CLI journey separately.
